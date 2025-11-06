@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redis WebSocket Chat</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 30px;
+      }
+      #log {
+        border: 1px solid #ddd;
+        height: 300px;
+        overflow-y: auto;
+        padding: 10px;
+      }
+      input,
+      button {
+        padding: 8px;
+        margin: 4px 0;
+      }
+      .msg {
+        margin-bottom: 6px;
+      }
+      .msg .time {
+        color: gray;
+        font-size: 0.8em;
+        margin-left: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🔴 Redis WebSocket Chat</h1>
+
+    <label>Room: <input id="room" placeholder="e.g. general" /></label>
+    <button id="join">Join Room</button>
+
+    <div id="log"></div>
+
+    <form id="chat">
+      <input id="text" placeholder="Type message..." autocomplete="off" />
+      <button type="submit">Send</button>
+    </form>
+
+    <script>
+      const socket = io();
+      const logEl = document.getElementById("log");
+
+      function addMessage(who, text, time) {
+        const msg = document.createElement("div");
+        msg.className = "msg";
+        msg.innerHTML = `<b>${who}</b>: ${text} <span class="time">${time}</span>`;
+        logEl.appendChild(msg);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      socket.on("connect", () =>
+        addMessage("System", `Connected as ${socket.id}`, "")
+      );
+      socket.on("joined", (room) =>
+        addMessage("System", `Joined room: ${room}`, "")
+      );
+      socket.on("disconnect", (r) =>
+        addMessage("System", `Disconnected (${r})`, "")
+      );
+
+      socket.on("message", (msg) => {
+        const time = new Date(msg.at).toLocaleTimeString();
+        addMessage(msg.instance, msg.text, time);
+      });
+
+      document.getElementById("join").onclick = () => {
+        const room = document.getElementById("room").value.trim();
+        if (room) socket.emit("join", room);
+      };
+
+      document.getElementById("chat").onsubmit = (e) => {
+        e.preventDefault();
+        const text = document.getElementById("text").value.trim();
+        const room = document.getElementById("room").value.trim() || null;
+        if (text) {
+          socket.emit("message", { room, text });
+          document.getElementById("text").value = "";
+        }
+      };
+    </script>
+  </body>
+</html>

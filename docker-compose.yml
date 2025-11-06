@@ -1,0 +1,23 @@
+version: "3.8"
+services:
+  redis:
+    image: redis:7
+    ports: ["6380:6379"]
+
+  node1:
+    build: .
+    environment:
+      - PORT=3000
+      - INSTANCE=svc-3000
+      - REDIS_URL=redis://redis:6379
+    ports: ["3000:3000"]
+    depends_on: [redis]
+
+  node2:
+    build: .
+    environment:
+      - PORT=3001
+      - INSTANCE=svc-3001
+      - REDIS_URL=redis://redis:6379
+    ports: ["3001:3001"]
+    depends_on: [redis]
